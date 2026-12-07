@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "49582264539",
+    "project_id": "azamanchat-11ebd",
+    "storage_bucket": "azamanchat-11ebd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:49582264539:android:9867355cd054489115bcfe",
+        "android_client_info": {
+          "package_name": "azamanchat.name.ng"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhkAYy4qen_V0HQ7lklLYPAFS71C6VJdM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:49582264539:android:b3a25986c3c7581615bcfe",
+        "android_client_info": {
+          "package_name": "com.azaman.chat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhkAYy4qen_V0HQ7lklLYPAFS71C6VJdM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
