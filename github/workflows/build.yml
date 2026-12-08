@@ -1,0 +1,56 @@
+name: Build AzamanChat APK
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          set -e
+          rm -rf project_extract
+          mkdir project_extract
+          unzip -q AzamanChat-Android-Capacitor.zip -d project_extract
+          PKG=$(find project_extract -maxdepth 3 -name package.json | head -n 1)
+          ROOT=$(cd "$(dirname "$PKG")" && pwd)
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+      - name: Move google-services.json
+        run: |
+          set -e
+          SRC=$(find . -maxdepth 2 -name google-services.json -not -path "./project_extract/*" | head -n 1)
+          mkdir -p "$PROJECT_ROOT/android/app"
+          cp "$SRC" "$PROJECT_ROOT/android/app/google-services.json"
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: npm install
+        working-directory: ${{ env.PROJECT_ROOT }}
+        run: npm install
+      - name: Capacitor sync
+        working-directory: ${{ env.PROJECT_ROOT }}
+        run: npx cap sync android
+      - name: Build release APK
+        working-directory: ${{ env.PROJECT_ROOT }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+      - name: Collect APK
+        run: |
+          APK=$(find "$PROJECT_ROOT/android/app/build/outputs/apk/release" -name "*.apk" | head -n 1)
+          mkdir -p out
+          cp "$APK" out/AzamanChat.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AzamanChat.apk
+          path: out/AzamanChat.apk
