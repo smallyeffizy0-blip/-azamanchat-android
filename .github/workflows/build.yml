@@ -1,0 +1,87 @@
+name: Build AzamanChat APK
+
+# NOTE: assembleRelease only gives an installable APK if android/app/build.gradle has a release signingConfig.
+# Without it the result is an "unsigned" APK that Android will not install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project (works with or without a top-level folder)
+        run: |
+          set -e
+          test -f AzamanChat-Android-Capacitor.zip || { echo "AzamanChat-Android-Capacitor.zip not found in repo root"; ls -la; exit 1; }
+          rm -rf project_extract
+          mkdir project_extract
+          unzip -q AzamanChat-Android-Capacitor.zip -d project_extract
+          PKG=$(find project_extract -maxdepth 3 -name package.json -not -path "*/node_modules/*" -not -path "*/__MACOSX/*" | head -n 1)
+          if [ -z "$PKG" ]; then echo "package.json not found inside the ZIP"; find project_extract -maxdepth 3 | head -n 50; exit 1; fi
+          ROOT=$(cd "$(dirname "$PKG")" && pwd)
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+          echo "Project root: $ROOT"
+          ls -la "$ROOT"
+
+      - name: Move google-services.json into android/app
+        run: |
+          set -e
+          SRC=$(find . -maxdepth 2 -name google-services.json -not -path "./project_extract/*" -not -path "./.git/*" | head -n 1)
+          if [ -z "$SRC" ]; then
+            SRC=$(find "$PROJECT_ROOT" -maxdepth 4 -name google-services.json -not -path "*/node_modules/*" | head -n 1)
+          fi
+          if [ -z "$SRC" ]; then echo "google-services.json not found"; exit 1; fi
+          mkdir -p "$PROJECT_ROOT/android/app"
+          if [ "$(realpath "$SRC")" != "$(realpath "$PROJECT_ROOT/android/app/google-services.json" 2>/dev/null || true)" ]; then
+            cp "$SRC" "$PROJECT_ROOT/android/app/google-services.json"
+          fi
+          echo "google-services.json is in place:"
+          ls -la "$PROJECT_ROOT/android/app/google-services.json"
+
+      - name: Set up Node 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: npm install
+        working-directory: ${{ env.PROJECT_ROOT }}
+        run: npm install
+
+      - name: Capacitor sync (android)
+        working-directory: ${{ env.PROJECT_ROOT }}
+        run: npx cap sync android
+
+      - name: Build release APK
+        working-directory: ${{ env.PROJECT_ROOT }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+
+      - name: Collect APK
+        run: |
+          set -e
+          APK=$(find "$PROJECT_ROOT/android/app/build/outputs/apk/release" -name "*.apk" | head -n 1)
+          if [ -z "$APK" ]; then echo "No APK was produced"; find "$PROJECT_ROOT/android/app/build/outputs" | head -n 50; exit 1; fi
+          mkdir -p out
+          cp "$APK" out/AzamanChat.apk
+          ls -la out
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AzamanChat.apk
+          path: out/AzamanChat.apk
+          if-no-files-found: error
